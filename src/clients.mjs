@@ -161,6 +161,35 @@ export async function fetchPypiMeta(name, { fetchImpl = fetch } = {}) {
   }
 }
 
+/**
+ * Fetch crate metadata from crates.io API.
+ */
+export async function fetchCratesMeta(name, { fetchImpl = fetch } = {}) {
+  try {
+    const res = await fetchWithTimeout(
+      `https://crates.io/api/v1/crates/${encodeURIComponent(name)}`,
+      { headers: { Accept: "application/json", "User-Agent": "DepPulse/0.2.0 (+https://github.com/TheMoonlightLabs/deppulse)" } },
+      8000,
+      fetchImpl
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const crate = data.crate || {};
+    const latestVersion = crate.max_stable_version || crate.max_version || crate.newest_version || null;
+    const latestObj = Array.isArray(data.versions)
+      ? data.versions.find((v) => v.num === latestVersion) || data.versions[0]
+      : null;
+    return {
+      latestVersion,
+      license: latestObj?.license || null,
+      lastPublishedAt: latestObj?.created_at || crate.updated_at || null,
+      deprecated: Boolean(latestObj?.yanked),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function runWithConcurrency(items, limit, worker) {
   const results = new Array(items.length);
   let idx = 0;
@@ -194,6 +223,8 @@ export async function scanManifest(
     runWithConcurrency(parsed.packages, concurrency, (p) =>
       p.ecosystem === "npm"
         ? fetchNpmMeta(p.name, { fetchImpl })
+        : p.ecosystem === "crates.io"
+        ? fetchCratesMeta(p.name, { fetchImpl })
         : fetchPypiMeta(p.name, { fetchImpl })
     ),
   ]);
