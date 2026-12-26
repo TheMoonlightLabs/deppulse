@@ -63,6 +63,11 @@ test("detectAndParse auto-detects json vs requirements", () => {
   assert.equal(npmRes.ecosystem, "npm");
   const pyRes = detectAndParse("fastapi==0.110.0");
   assert.equal(pyRes.ecosystem, "PyPI");
+  const cargoRes = detectAndParse('[package]\nname = "demo-rs"\n[dependencies]\nserde = "1.0.210"\ntokio = { version = "1.40.0", features = ["full"] }\n', "Cargo.toml");
+  assert.equal(cargoRes.ecosystem, "crates.io");
+  assert.equal(cargoRes.projectName, "demo-rs");
+  assert.equal(cargoRes.packages.length, 2);
+  assert.equal(cargoRes.packages[1].version, "1.40.0");
 });
 
 test("computePackageHealth scores vulns, deprecation, staleness, and version lag", () => {
