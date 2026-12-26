@@ -1,0 +1,38 @@
+{
+  "name": "deppulse",
+  "version": "0.1.0",
+  "description": "Live dependency health, OSV.dev vulnerability, license, and upgrade radar (CLI + Cloudflare Worker API + GitHub Pages dashboard)",
+  "type": "module",
+  "bin": {
+    "deppulse": "./bin/deppulse.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./parsers": "./src/parsers.mjs",
+    "./scoring": "./src/scoring.mjs",
+    "./formatters": "./src/formatters.mjs",
+    "./clients": "./src/clients.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "scan:sample": "node ./bin/deppulse.mjs scan ./samples/package.json"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "dependencies",
+    "security",
+    "osv",
+    "sbom",
+    "sarif",
+    "supply-chain",
+    "npm",
+    "pypi"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheMoonlightLabs/deppulse.git"
+  }
+}
