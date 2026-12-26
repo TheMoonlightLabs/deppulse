@@ -10,6 +10,14 @@ Zero-dependency Node.js 22 CLI + Cloudflare Worker API + interactive GitHub Page
 - **Health & Risk Scoring (`src/scoring.mjs`)**: Combines OSV severity, deprecation, release staleness, major/minor version lag, and license flags into a 0–100 score and `A`–`F` grade.
 - **CI & PR Formatters (`src/formatters.mjs`)**: Outputs terminal tables, JSON, PR-ready Markdown tables, and valid **SARIF 2.1.0** for GitHub Code Scanning.
 
+## Install
+
+```bash
+npm install -g deppulse
+# or run from source with Node 20+
+node ./bin/deppulse.mjs --help
+```
+
 ## Quickstart (CLI)
 
 ```bash
