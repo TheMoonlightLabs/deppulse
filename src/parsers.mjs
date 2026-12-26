@@ -170,6 +170,86 @@ export function parseRequirementsTxt(text) {
 }
 
 /**
+ * Parse a Rust Cargo.toml string into normalized dependency descriptors.
+ */
+export function parseCargoToml(text) {
+  const warnings = [];
+  const seen = new Map();
+  const lines = String(text).split(/\r?\n/);
+  let currentSection = null;
+  let projectName = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i].trim();
+    if (!rawLine || rawLine.startsWith("#")) continue;
+
+    const sectionMatch = rawLine.match(/^\[([^\]]+)\]/);
+    if (sectionMatch) {
+      currentSection = sectionMatch[1].trim();
+      continue;
+    }
+
+    if (currentSection === "package" && !projectName) {
+      const nameMatch = rawLine.match(/^name\s*=\s*"([^"]+)"/);
+      if (nameMatch) projectName = nameMatch[1];
+      continue;
+    }
+
+    const group =
+      currentSection === "dependencies"
+        ? "prod"
+        : currentSection === "dev-dependencies"
+        ? "dev"
+        : currentSection === "build-dependencies"
+        ? "build"
+        : null;
+    if (!group) continue;
+
+    const withoutComment = rawLine.split(/\s+#/)[0].trim();
+    const kv = withoutComment.match(/^([A-Za-z0-9_-]+)\s*=\s*(.+)$/);
+    if (!kv) continue;
+    const name = kv[1];
+    const rhs = kv[2].trim();
+
+    let rawSpec = rhs;
+    let version = null;
+    if (rhs.startsWith('"') || rhs.startsWith("'")) {
+      rawSpec = rhs.slice(1, rhs.indexOf(rhs[0], 1));
+      version = normalizeNpmVersion(rawSpec);
+    } else if (rhs.startsWith("{")) {
+      const vMatch = rhs.match(/version\s*=\s*["']([^"']+)["']/);
+      if (vMatch) {
+        rawSpec = vMatch[1];
+        version = normalizeNpmVersion(rawSpec);
+      } else {
+        warnings.push(`Line ${i + 1}: skipped non-registry crate ${name}`);
+      }
+    }
+
+    if (!version && !rhs.startsWith("{")) {
+      warnings.push(`Unpinned crate ${name}: "${rawSpec}"`);
+    }
+
+    if (!seen.has(name)) {
+      seen.set(name, {
+        ecosystem: "crates.io",
+        name,
+        rawSpec,
+        version,
+        group,
+      });
+    }
+  }
+
+  return {
+    ecosystem: "crates.io",
+    projectName,
+    packages: Array.from(seen.values()),
+    warnings,
+  };
+}
+
+/**
  * Auto-detect manifest format by filename or content and parse it.
  */
 export function detectAndParse(text, filename = "") {
@@ -180,6 +260,9 @@ export function detectAndParse(text, filename = "") {
   }
   if (lower.endsWith(".json") || trimmed.startsWith("{")) {
     return parsePackageJson(trimmed);
+  }
+  if (lower.endsWith(".toml") || /^\[(package|dependencies|dev-dependencies)\]/m.test(trimmed)) {
+    return parseCargoToml(trimmed);
   }
   return parseRequirementsTxt(trimmed);
 }
