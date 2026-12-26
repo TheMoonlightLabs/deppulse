@@ -37,11 +37,20 @@ async function main() {
   let failOn = null;
   let offline = false;
 
+  const VALID_FORMATS = new Set(["table", "json", "markdown", "md", "sarif"]);
   for (let i = 2; i < args.length; i++) {
     if (args[i] === "--format" && args[i + 1]) {
-      format = args[++i];
+      format = args[++i].toLowerCase();
+      if (!VALID_FORMATS.has(format)) {
+        console.error(`Error: invalid --format '${format}'. Expected: table, json, markdown, sarif`);
+        process.exit(2);
+      }
     } else if (args[i] === "--fail-on" && args[i + 1]) {
       failOn = args[++i].toLowerCase();
+      if (RISK_ORDER[failOn] === undefined || failOn === "healthy") {
+        console.error(`Error: invalid --fail-on '${failOn}'. Expected: critical, high, medium, low`);
+        process.exit(2);
+      }
     } else if (args[i] === "--offline") {
       offline = true;
     }
