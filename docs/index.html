@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DepPulse — Live Dependency Health & OSV Vulnerability Radar</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot" aria-hidden="true"></span>
+      <div>
+        <h1>DepPulse</h1>
+        <p class="subtitle">Live Dependency Health, OSV Vulnerability &amp; Upgrade Radar</p>
+      </div>
+    </div>
+    <div class="worker-bar">
+      <label for="workerUrl" class="sr-only">Worker API URL</label>
+      <input
+        id="workerUrl"
+        type="url"
+        value="https://an-devon-deppulse-api.moonlightlabs.workers.dev" placeholder="https://an-devon-deppulse-api.moonlightlabs.workers.dev"
+        aria-label="Cloudflare Worker API URL"
+      />
+      <span id="modeBadge" class="badge badge-neutral">Local Preview</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel input-panel" aria-label="Manifest Input">
+      <div class="panel-header">
+        <h2>1. Paste or Upload Manifest</h2>
+        <div class="sample-actions">
+          <button type="button" class="btn btn-ghost" data-sample="npm">Sample package.json</button>
+          <button type="button" class="btn btn-ghost" data-sample="pypi">Sample requirements.txt</button>
+          <button type="button" class="btn btn-ghost" data-sample="cargo">Sample Cargo.toml</button>
+          <label class="btn btn-ghost file-btn">
+            Upload File
+            <input id="fileInput" type="file" accept=".json,.txt,.toml" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="input-controls">
+        <label class="field">
+          <span>Ecosystem</span>
+          <select id="ecosystemSelect">
+            <option value="auto">Auto-detect</option>
+            <option value="npm">npm (package.json)</option>
+            <option value="PyPI">PyPI (requirements.txt)</option>
+            <option value="crates.io">crates.io (Cargo.toml)</option>
+          </select>
+        </label>
+        <div class="scan-actions">
+          <button id="scanBtn" type="button" class="btn btn-primary">Scan Dependencies</button>
+          <button id="clearBtn" type="button" class="btn btn-ghost">Clear</button>
+        </div>
+      </div>
+
+      <textarea
+        id="manifestInput"
+        rows="9"
+        spellcheck="false"
+        placeholder='Paste package.json, requirements.txt, or Cargo.toml here...'
+        aria-label="Manifest content"
+      ></textarea>
+
+      <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section id="resultsSection" class="results-section" hidden>
+      <div class="kpi-grid" aria-label="Scan Summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Health Score</span>
+          <strong id="kpiScore" class="kpi-value">—</strong>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Dependencies</span>
+          <strong id="kpiTotal" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card kpi-crit">
+          <span class="kpi-label">Critical / High</span>
+          <strong id="kpiCritHigh" class="kpi-value">0</strong>
+        </article>
+        <article class="kpi-card kpi-med">
+          <span class="kpi-label">Medium / Low</span>
+          <strong id="kpiMedLow" class="kpi-value">0</strong>
+        </article>
+      </div>
+
+      <section class="panel">
+        <div class="panel-header toolbar">
+          <div class="filters">
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Filter packages or CVE IDs..."
+              aria-label="Filter packages"
+            />
+            <select id="severityFilter" aria-label="Filter by severity">
+              <option value="ALL">All Severities</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+              <option value="CLEAN">Clean</option>
+            </select>
+          </div>
+          <div class="export-actions">
+            <button id="exportJsonBtn" type="button" class="btn btn-ghost">Export JSON</button>
+            <button id="exportSarifBtn" type="button" class="btn btn-ghost">Export SARIF</button>
+            <button id="copyMdBtn" type="button" class="btn btn-ghost">Copy Markdown</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Package</th>
+                <th>Version</th>
+                <th>Ecosystem</th>
+                <th>Severity</th>
+                <th>Advisories</th>
+                <th>Fix / Action</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>DepPulse · <a href="https://github.com/TheMoonlightLabs/deppulse" target="_blank" rel="noreferrer">TheMoonlightLabs/deppulse</a></span>
+    <span>Zero-dep client UI · OSV.dev &amp; Registry Radar</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
