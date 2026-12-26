@@ -242,15 +242,29 @@ if (typeof document !== "undefined") {
 
     try {
       $("modeBadge").textContent = "Scanning...";
-      const res = await fetch(`${workerUrl}/api/scan`, {
+      const eco = parsed.ecosystem;
+      const filename = eco === "npm" ? "package.json" : eco === "PyPI" ? "requirements.txt" : "Cargo.toml";
+      const res = await fetch(`${workerUrl}/scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dependencies: parsed.dependencies }),
+        body: JSON.stringify({ content: raw, filename }),
       });
       if (!res.ok) throw new Error(`Worker returned HTTP ${res.status}`);
       const data = await res.json();
+      const normalized = data.packages
+        ? {
+            healthScore: data.summary?.averageScore ?? 100,
+            dependencies: data.packages.map((p) => ({
+              name: p.name,
+              version: p.version,
+              ecosystem: p.ecosystem || eco,
+              severity: (p.risk === "healthy" ? "clean" : p.risk || "clean").toUpperCase(),
+              advisories: p.advisories || [],
+            })),
+          }
+        : data;
       $("modeBadge").textContent = "Live Worker";
-      renderResults(data);
+      renderResults(normalized);
     } catch (err) {
       $("modeBadge").textContent = "Worker Error";
       showError(`Worker scan failed (${err.message}). Showing local parse preview.`);
